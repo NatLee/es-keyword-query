@@ -24,7 +24,8 @@ PASSWORD = "browser-test-password-123"
 def server():
     with TemporaryDirectory(prefix="first-login-es-") as directory:
         with socket.socket() as listener:
-            listener.bind(("127.0.0.1", 0))
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(("127.0.0.1", int(os.environ.get("FIRST_LOGIN_PORT", "0"))))
             port = listener.getsockname()[1]
         base = f"http://127.0.0.1:{port}"
         env = {**os.environ, "ES_SERVER_BIND": f"127.0.0.1:{port}",
@@ -236,7 +237,7 @@ def docker_checks(browser):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(); parser.add_argument("--entry-only",action="store_true"); parser.add_argument("--docker",action="store_true"); args=parser.parse_args()
     with sync_playwright() as playwright:
-        browser=playwright.chromium.launch(channel="chrome")
+        browser=playwright.chromium.launch(**({"executable_path":os.environ["PLAYWRIGHT_CHROMIUM_PATH"]} if os.environ.get("PLAYWRIGHT_CHROMIUM_PATH") else {"channel":"chrome"}))
         if args.docker:
             docker_checks(browser)
         else:

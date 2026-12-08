@@ -1,0 +1,5 @@
+# Incremental caches under target/ filled the development machine's disk.
+# Cargo reads this file from the current directory upwards, so it covers the
+# root crate, server/ and crates/access-kit. Run `cargo clean` when done.
+[build]
+incremental = false

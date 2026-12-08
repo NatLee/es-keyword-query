@@ -6,6 +6,7 @@ Uses disposable databases; screenshots contain no entered credentials.
 import argparse
 from urllib.parse import quote
 import json
+import os
 from playwright.sync_api import sync_playwright, expect
 from first_login_browser import server, fill, PASSWORD, ROOT
 
@@ -130,6 +131,7 @@ def provider_intent_and_errors(browser):
         page.get_by_role("button", name="Create administrator", exact=True).click()
         expect(page).to_have_url(base + "/")
         page.get_by_role("button", name="Sign out", exact=True).click()
+        expect(page).to_have_url(base + "/login")
         page.route("**/api/auth/registration-policy", lambda route: route.fulfill(content_type="application/json", body=json.dumps({"mode": "open", "password_enabled": True, "providers": ["google", "github"], "setup_required": False})))
         page.route("**/api/access/providers", lambda route: route.fulfill(content_type="application/json", body=json.dumps({"items": [{"provider": p, "name": p.title() if p == "google" else "GitHub", "enabled": True, "login_start_url": f"/oauth/login/{p}"} for p in ["google", "github"]]})))
         for code, text in [("account_pending", "awaiting administrator approval"), ("account_rejected", "was rejected"), ("registration_closed", "Registration is closed"), ("setup_required", "first administrator")]:
@@ -252,7 +254,7 @@ if __name__ == "__main__":
     parser.add_argument("--mocked-ui-only", action="store_true")
     args = parser.parse_args()
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome")
+        browser = playwright.chromium.launch(**({"executable_path":os.environ["PLAYWRIGHT_CHROMIUM_PATH"]} if os.environ.get("PLAYWRIGHT_CHROMIUM_PATH") else {"channel":"chrome"}))
         if not args.mocked_ui_only:
             check_registration(browser)
             provider_intent_and_errors(browser)
