@@ -23,7 +23,7 @@ CHECK_STYLE="""() => {
  return [...new Set(issues)];
 }"""
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,channel=os.environ.get('PLAYWRIGHT_CHANNEL','chrome'))
+ browser=p.chromium.launch(headless=True,**({'executable_path':os.environ['PLAYWRIGHT_CHROMIUM_PATH']} if os.environ.get('PLAYWRIGHT_CHROMIUM_PATH') else {'channel':os.environ.get('PLAYWRIGHT_CHANNEL','chrome')}))
  ERR=[]
  state={}
  URL=os.environ.get('ES_QA_URL','http://127.0.0.1:15379/docs/index.html')

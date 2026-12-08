@@ -2,14 +2,26 @@ const main = document.querySelector("#main");
 const account = document.querySelector("#account");
 let currentUser = null;
 let renderVersion = 0;
+// Where section() mounts new cards, and the optional in-page section index.
+let sectionHost = main;
+let sectionIndex = null;
+const resetPage = () => {
+  main.replaceChildren();
+  sectionHost = main;
+  sectionIndex = null;
+};
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = String(text);
   return e;
 };
-const button = (text, fn, primary = false) => {
-  const b = el("button", primary ? "primary" : "", text);
+const button = (text, fn, variant = false) => {
+  const b = el(
+    "button",
+    variant === true ? "primary" : variant || "",
+    text,
+  );
   b.type = "button";
   b.addEventListener("click", async () => {
     try {
@@ -34,7 +46,13 @@ const section = (number, title) => {
   const header = el("header");
   header.append(el("p", "kicker", number), el("h2", "", title));
   node.append(header);
-  main.append(node);
+  sectionHost.append(node);
+  if (sectionIndex) {
+    node.id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const link = el("a", "", title);
+    link.href = "#" + node.id;
+    sectionIndex.append(link);
+  }
   return node;
 };
 const check = (text, checked = true) => {
@@ -45,6 +63,9 @@ const check = (text, checked = true) => {
   label.append(input, document.createTextNode(text));
   return { label, input };
 };
+const badge = (text, tone = "") =>
+  el("span", tone ? `badge ${tone}` : "badge", text);
+const meta = (text) => el("p", "meta", text);
 const utc = (value) =>
   value ? value.replace("T", " ").replace(/\.\d+Z$/, "Z") : "Never";
 async function api(path, method = "GET", body) {
@@ -130,7 +151,7 @@ async function providerButtons(target, registrationPolicy = null) {
         !registrationPolicy.providers.includes(p.provider)
       )
         continue;
-      const card = el("article", "record");
+      const card = el("article", "record provider-option");
       const b = button(
         registrationPolicy ? `Continue with ${p.name}` : `${p.name} sign in`,
         () => {
@@ -146,7 +167,7 @@ async function providerButtons(target, registrationPolicy = null) {
         b,
         el(
           "p",
-          "",
+          "meta",
           p.enabled
             ? registrationPolicy
               ? "Create a separate member account using this identity."
@@ -170,9 +191,18 @@ async function providerButtons(target, registrationPolicy = null) {
 }
 function renderAccount() {
   account.replaceChildren();
+  const nav = document.querySelector(".masthead nav");
+  nav.hidden = !currentUser;
+  for (const link of nav.querySelectorAll("a")) {
+    if (link.pathname === location.pathname)
+      link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
   if (!currentUser) return;
+  const who = el("span", "account-name", currentUser.display_name);
   account.append(
-    el("span", "", `${currentUser.display_name} · ${currentUser.role}`),
+    who,
+    badge(currentUser.role, currentUser.role === "admin" ? "accent" : ""),
     button("Sign out", async () => {
       await api("/api/auth/logout", "POST", {});
       location.assign("/login");
@@ -180,7 +210,7 @@ function renderAccount() {
   );
 }
 function firstLogin(auth) {
-  main.replaceChildren();
+  resetPage();
   const layout = el("div", "first-login-layout");
   const intro = el("section", "first-login-intro");
   intro.append(
@@ -235,11 +265,11 @@ function firstLogin(auth) {
   accountForm(node, auth);
 }
 async function login() {
-  main.replaceChildren();
+  resetPage();
   const node = section("LOCAL ACCOUNT / SERVER EDITION", "Sign in");
   node.classList.add("login");
   accountForm(node);
-  const providers = el("div");
+  const providers = el("div", "registration-providers");
   providers.append(el("h3", "", "Linked external identities"));
   node.append(providers);
   void providerButtons(providers);
@@ -276,7 +306,7 @@ async function login() {
   providerError();
 }
 async function registration() {
-  main.replaceChildren();
+  resetPage();
   const policy = await api("/api/auth/registration-policy");
   const layout = el("div", "first-login-layout registration-layout");
   const intro = el("section", "first-login-intro");
@@ -545,15 +575,23 @@ function accountForm(node, setup) {
   node.append(form);
 }
 async function compiler() {
-  main.replaceChildren();
+  resetPage();
   const header = el("header", "heading");
-  header.append(
-    el("div", "", "RUST COMPILER / LIVE LOCAL EXECUTION"),
-    el("a", "", "Connections"),
+  const title = el("div");
+  title.append(
+    el("p", "kicker", "RUST COMPILER / LIVE LOCAL EXECUTION"),
+    el("h1", "", "From expression to instruction."),
+    el(
+      "p",
+      "lead",
+      "Write a keyword expression with & | ! ~ and read back the exact query_string the Rust compiler emits.",
+    ),
   );
-  header.lastChild.href = "/connections";
+  header.append(title);
   main.append(header);
-  main.append(el("h1", "", "From expression to instruction."));
+  const bench = el("div", "workbench");
+  main.append(bench);
+  sectionHost = bench;
   const source = section("01 / SOURCE", "Compile an expression");
   source.classList.add("compiler-source");
   const form = el("form");
@@ -578,7 +616,8 @@ async function compiler() {
     "Compile a source expression to see its actual output.",
   );
   output.append(code);
-  main.append(output);
+  bench.append(output);
+  sectionHost = main;
   const inspection = section(
     "03 / WRITTEN STRUCTURE",
     "Clauses and exclusions",
@@ -601,6 +640,7 @@ async function compiler() {
       el("h3", "", clause.text ?? "Explicit group"),
     );
     const list = el("dl");
+    list.className = "facts";
     for (const [label, value] of [
       ["Kind", clause.kind],
       ["Join", clause.joiner ?? "Start / implicit"],
@@ -639,11 +679,16 @@ async function compiler() {
           () => choose(i),
         );
         b.setAttribute("aria-pressed", "false");
+        if (clause.joiner) b.append(badge(clause.joiner));
+        if (clause.negated) b.append(badge("NOT", "danger"));
         nodes.append(b);
       });
       area.append(nodes);
       if (data.clauses.length) choose(0);
-      else area.append(el("p", "", "This expression has no visible clauses."));
+      else
+        area.append(
+          el("p", "empty-state", "This expression has no visible clauses."),
+        );
       document.querySelector("#page-error")?.remove();
     } catch (error) {
       code.textContent = "Compilation stopped. Correct the source syntax.";
@@ -656,7 +701,7 @@ async function compiler() {
   form.requestSubmit();
 }
 async function consent() {
-  main.replaceChildren();
+  resetPage();
   const target = section(
     "APPLICATION REQUEST / IMMUTABLE CONSENT",
     "Authorize application",
@@ -669,7 +714,7 @@ async function consent() {
     el("h3", "", data.client_name),
     el(
       "p",
-      "",
+      "meta",
       `Signed in as ${data.user.display_name} (${data.user.username})`,
     ),
   );
@@ -706,7 +751,7 @@ async function consent() {
 }
 async function connections() {
   const version = ++renderVersion;
-  main.replaceChildren();
+  resetPage();
   const heading = el("header", "heading");
   const title = el("div");
   title.append(
@@ -714,7 +759,7 @@ async function connections() {
     el("h1", "", "Connections and access"),
     el(
       "p",
-      "",
+      "lead",
       "Linked identities, personal keys, application grants and actual usage.",
     ),
   );
@@ -723,6 +768,14 @@ async function connections() {
     button("Refresh", () => connections()),
   );
   main.append(heading);
+  const layout = el("div", "with-index");
+  const index = el("nav", "section-index");
+  index.setAttribute("aria-label", "Sections");
+  const content = el("div", "index-content");
+  layout.append(index, content);
+  main.append(layout);
+  sectionHost = content;
+  sectionIndex = index;
   providerError();
   const [overview, providers] = await Promise.all([
     api("/api/access/overview"),
@@ -739,13 +792,15 @@ async function connections() {
   );
   const providerGrid = el("div", "providers");
   for (const p of providers.items) {
-    const card = el("article", "record");
-    card.append(el("h3", "", p.name));
+    const card = el("article", "record provider-card");
     const identity = overview.identities.find((i) => i.provider === p.provider);
+    const name = el("h3", "", p.name);
+    card.append(name);
     if (identity) {
       card.append(
+        badge("Linked", "ok"),
         el("p", "", identity.subject_mask),
-        el("p", "", `Linked (UTC): ${utc(identity.linked_at)}`),
+        meta(`Linked (UTC): ${utc(identity.linked_at)}`),
         button(`Unlink ${p.name}`, async () => {
           await api(
             "/api/access/identities/" + encodeURIComponent(identity.id),
@@ -768,7 +823,7 @@ async function connections() {
       card.append(
         el(
           "p",
-          "",
+          "meta",
           p.enabled
             ? "Not linked."
             : `${p.name} is not configured. Ask the administrator to configure its client.`,
@@ -807,7 +862,7 @@ async function connections() {
     create,
     el(
       "p",
-      "",
+      "meta",
       "The original key is returned once. Keys expire in at most 90 days. Revocation and disabled accounts are checked on every call.",
     ),
   );
@@ -841,18 +896,20 @@ async function connections() {
       create.disabled = false;
     }
   });
-  const records = el("div");
+  const records = el("div", "record-list");
   records.append(
     el(
       "p",
-      "",
+      "meta",
       "Lists only reveal a prefix, current scopes, audience and expiry.",
     ),
   );
   if (!overview.credentials.length)
-    records.append(el("p", "credential-empty", "No API keys yet."));
+    records.append(
+      el("p", "credential-empty empty-state", "No API keys yet."),
+    );
   function credentialRow(key) {
-    const row = el("article", "record");
+    const row = el("article", "record row");
     row.append(
       el("h3", "", key.name),
       el("code", "", key.prefix + "…"),
@@ -863,21 +920,26 @@ async function connections() {
           " / " +
           key.audiences.join(" · ").toUpperCase(),
       ),
-      el("p", "", `Expires (UTC): ${utc(key.expires_at)}`),
-      el("p", "", `Last used (UTC): ${utc(key.last_used_at)}`),
+      meta(`Expires (UTC): ${utc(key.expires_at)}`),
+      meta(`Last used (UTC): ${utc(key.last_used_at)}`),
     );
-    if (key.revoked_at) row.append(el("p", "", "Revoked"));
-    else
-      row.append(
-        button("Revoke " + key.name, async () => {
+    if (key.revoked_at) row.append(badge("Revoked", "danger"));
+    else {
+      const revoke = button(
+        "Revoke",
+        async () => {
           await api(
             "/api/access/credentials/" + encodeURIComponent(key.id),
             "DELETE",
           );
           await connections();
           message("Key revoked. Subsequent calls are denied.");
-        }),
+        },
+        "danger",
       );
+      revoke.setAttribute("aria-label", "Revoke " + key.name);
+      row.append(revoke);
+    }
     return row;
   }
   for (const key of overview.credentials) records.append(credentialRow(key));
@@ -885,31 +947,39 @@ async function connections() {
   keys.append(columns);
   const grants = section("03 / APPLICATIONS", "Application grants");
   if (!overview.grants.length)
-    grants.append(el("p", "", "No application grants yet."));
+    grants.append(el("p", "empty-state", "No application grants yet."));
   for (const grant of overview.grants) {
-    const row = el("article", "record");
+    const row = el("article", "record row");
     row.append(
       el("h3", "", grant.client_name),
       el("p", "", grant.scopes.join(" · ")),
       el("code", "", grant.resource),
-      el("p", "", `Expires (UTC): ${utc(grant.expires_at)}`),
+      meta(`Expires (UTC): ${utc(grant.expires_at)}`),
     );
-    if (grant.revoked_at) row.append(el("p", "", "Revoked"));
-    else
-      row.append(
-        button("Revoke application " + grant.client_name, async () => {
+    if (grant.revoked_at) row.append(badge("Revoked", "danger"));
+    else {
+      const revoke = button(
+        "Revoke",
+        async () => {
           await api(
             "/api/access/grants/" + encodeURIComponent(grant.id),
             "DELETE",
           );
           await connections();
-        }),
+        },
+        "danger",
       );
+      revoke.setAttribute(
+        "aria-label",
+        "Revoke application " + grant.client_name,
+      );
+      row.append(revoke);
+    }
     grants.append(row);
   }
   const ledger = section("04 / AUDIT REGISTER", "Usage and audit");
   ledger.classList.add("ledger");
-  const filters = el("form", "controls");
+  const filters = el("form", "controls filters");
   const period = el("select");
   period.setAttribute("aria-label", "Date range");
   for (const n of [7, 30, 90]) {
@@ -979,11 +1049,8 @@ async function connections() {
     appliedQuery = requestedQuery;
     results.replaceChildren();
     results.append(
-      el("p", "", `UTC · Last ${usage.days} days`),
-      el(
-        "p",
-        "",
-        `${utc(usage.from)} — ${utc(usage.to)}. MCP discovery is not counted as a domain operation.`,
+      meta(
+        `UTC · Last ${usage.days} days · ${utc(usage.from)} — ${utc(usage.to)}. MCP discovery is not counted as a domain operation.`,
       ),
     );
     const totals = el("dl", "summary");
@@ -1006,17 +1073,30 @@ async function connections() {
       `Actual daily operations over ${usage.days} days`,
     );
     const max = Math.max(1, ...usage.daily.map((d) => d.attempts));
-    for (const day of usage.daily) {
-      const col = el("div");
+    // Label about six evenly spaced days so 90-day ranges stay legible.
+    const step = Math.max(1, Math.ceil(usage.daily.length / 6));
+    for (const [position, day] of usage.daily.entries()) {
+      const col = el("div", position % step === 0 ? "tick" : "");
       col.title = `${day.date}: ${day.attempts} attempts, ${day.successes} successes, ${day.failures} failures, ${day.pending} pending`;
       const fill = el("span");
       fill.style.height = (day.attempts / max) * 100 + "%";
       col.append(fill, el("small", "", day.date.slice(5)));
       bars.append(col);
     }
-    results.append(bars);
-    if (!usage.totals.attempts)
-      results.append(el("p", "", "No operations in this date range."));
+    const chart = el("figure", "chart");
+    chart.append(
+      el(
+        "figcaption",
+        "",
+        `Daily operations · peak ${Math.max(0, ...usage.daily.map((d) => d.attempts))} per day`,
+      ),
+      bars,
+    );
+    if (usage.totals.attempts) results.append(chart);
+    else
+      results.append(
+        el("p", "empty-state", "No operations in this date range."),
+      );
     const scroll = el("div", "table");
     const table = el("table");
     const head = el("thead");
@@ -1045,6 +1125,14 @@ async function connections() {
           `${event.duration_ms} ms`,
         ])
           row.append(el("td", "", value));
+        row.children[2].className =
+          "outcome " +
+          (event.outcome === "success"
+            ? "ok"
+            : event.outcome === "failure"
+              ? "danger"
+              : "warn");
+        row.children[3].className = "mono";
         body.append(row);
       }
     };
@@ -1113,7 +1201,7 @@ async function registrationAdmin(version) {
   target.append(
     el(
       "p",
-      "",
+      "lead",
       "Choose how new members join. Existing accounts keep their current access. The first account is always created through the administrator setup.",
     ),
   );
@@ -1171,7 +1259,7 @@ async function registrationAdmin(version) {
   queue.append(
     el(
       "p",
-      "",
+      "lead",
       "Approve verified members or reject a request with a reason. Pending and rejected accounts cannot sign in.",
     ),
   );
@@ -1233,7 +1321,7 @@ async function registrationAdmin(version) {
   if (version !== renderVersion) return;
   const history = section("07 / REGISTRATION AUDIT", "Registration history");
   history.append(
-    el("p", "", "Policy changes and account decisions, recorded in UTC."),
+    el("p", "lead", "Policy changes and account decisions, recorded in UTC."),
   );
   const events = el("div");
   history.append(events);
@@ -1263,7 +1351,7 @@ async function registrationAdmin(version) {
           el("h3", "", actions[event.action] ?? event.action),
           el(
             "p",
-            "",
+            "meta",
             `${utc(event.created_at)} · ${event.actor_username ?? "Public registration"}`,
           ),
         );
@@ -1295,7 +1383,7 @@ function registrationRecord(request) {
     el("h3", "", `${request.display_name} (${request.username})`),
     el(
       "p",
-      "",
+      "meta",
       `${request.status} · Submitted (UTC): ${utc(request.created_at)}`,
     ),
   );
@@ -1319,7 +1407,7 @@ function registrationRecord(request) {
   );
   let busy = false;
   const approve = button("Approve account", () => review("approve"), true);
-  const reject = el("button", "", "Reject account");
+  const reject = el("button", "danger", "Reject account");
   reject.type = "submit";
   form.append(reason.wrap, reject);
   form.addEventListener("submit", (event) => {
@@ -1417,7 +1505,7 @@ async function clientRegistry() {
     "08 / OAUTH CLIENT REGISTRY",
     "Registered applications",
   );
-  const form = el("form", "stack");
+  const form = el("form", "stack narrow");
   const name = field("Application name"),
     redirect = field(
       "Redirect URIs (one HTTPS or loopback URI per line)",
@@ -1459,13 +1547,13 @@ async function clientRegistry() {
       el("h3", "", client.client_name),
       el("code", "", client.client_id),
     );
-    for (const uri of client.redirect_uris) row.append(el("p", "", uri));
+    for (const uri of client.redirect_uris) row.append(meta(uri));
     target.append(row);
   }
 }
 async function members() {
   const target = section("09 / LOCAL ACCOUNTS", "Compiler accounts");
-  const form = el("form", "stack");
+  const form = el("form", "stack narrow");
   const name = field("New username"),
     display = field("New display name"),
     password = field("New temporary password", "password");
@@ -1497,23 +1585,28 @@ async function members() {
   target.append(form);
   const data = await api("/api/users");
   for (const user of data.items) {
-    const row = el("article", "record");
+    const row = el("article", "record row");
     row.append(
       el("h3", "", `${user.display_name} (${user.username})`),
       el(
         "p",
-        "",
+        "meta",
         `${user.role} · ${user.account_status === "pending" ? "Pending approval" : user.account_status === "rejected" ? "Registration rejected" : user.disabled ? "Disabled" : "Active"}`,
       ),
     );
     const change = button(
-      user.disabled ? "Enable " + user.username : "Disable " + user.username,
+      user.disabled ? "Enable" : "Disable",
       async () => {
         await api("/api/users/" + user.id, "PATCH", {
           disabled: !user.disabled,
         });
         await connections();
       },
+      user.disabled ? "" : "danger",
+    );
+    change.setAttribute(
+      "aria-label",
+      (user.disabled ? "Enable " : "Disable ") + user.username,
     );
     change.disabled = user.id === currentUser.id;
     row.append(change);
