@@ -77,3 +77,11 @@ Decisions behind this repo, dated where known, with reasons and owner requests. 
   projects or the customer. The shared themed-motion spec calls them 「私有儀表板 A／B／C」, and the
   access-kit docs were neutralised with `SNAPSHOT.json` regenerated, identically in all four public
   repos. Git history was deliberately not rewritten, so older commits still contain the names.
+- Image re-capture (2026-12-08, after the owner noticed screenshots that did not match the new
+  version):
+  - Every capture script was re-run and its output diffed against the committed files.
+  - Images that differed only in data, timestamps or sub-pixel noise were kept, to avoid binary churn.
+  - Replaced: the motion clip, the Docker-only first-login screenshot and the dark first-login and
+    registration images, which had caught a button mid-transition.
+  - The browser tests now screenshot with transitions finished.
+  - `capture-motion.py` records only the selection workflow.
