@@ -85,3 +85,15 @@ Decisions behind this repo, dated where known, with reasons and owner requests. 
     registration images, which had caught a button mid-transition.
   - The browser tests now screenshot with transitions finished.
   - `capture-motion.py` records only the selection workflow.
+
+## Password rule (2026-12-09, owner decision)
+
+- Every password a person chooses is 8–200 characters, counted as characters: first-run setup,
+  administrator-created accounts and self-registration. Self-registration was 12–256 before. The access-kit
+  change came as one shared patch, identical in the four public repos, with `SNAPSHOT.json` regenerated.
+  No other snapshot entries had drifted.
+- One rule object in the UI (`PASSWORD_RULE` in `server/web/access.mjs`) drives the attributes, the hint
+  "Use 8–200 characters." and the client-side message. The message is the same text as access-kit's
+  server error.
+- Sign-in keeps accepting up to 256 characters for accounts created under the old rule. The host's own
+  zh-TW error strings for the same rule were left as they are (see the mixed-language gap).

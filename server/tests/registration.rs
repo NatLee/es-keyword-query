@@ -480,8 +480,19 @@ async fn maximum_registration_credentials_can_log_out_and_log_back_in() {
         StatusCode::OK
     );
     let username = "A".repeat(64);
-    let password = "p".repeat(256);
+    // Passwords follow the shared 8-200 character rule (owner decision 2026-12-09).
+    let password = "p".repeat(200);
     let display_name = "D".repeat(100);
+    let (s, v, _) = req(
+        &router,
+        "POST",
+        "/api/auth/register",
+        "",
+        json!({"username":username,"password":"p".repeat(201),"display_name":display_name}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    assert_eq!(v["code"], "invalid_password");
     let (s, v, h) = req(
         &router,
         "POST",

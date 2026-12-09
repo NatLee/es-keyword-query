@@ -2,7 +2,7 @@ How this repo is verified: suites and last results, audits, browser checks, scre
 
 # Verification
 
-## Results as last run (2026-12-08, local, Rust 1.100 stable, macOS)
+## Results as last run (2026-12-08 and 2026-12-09, local, Rust 1.100 stable, macOS)
 
 | Check | Result |
 |---|---|
@@ -12,14 +12,17 @@ How this repo is verified: suites and last results, audits, browser checks, scre
 | `server/` fmt, clippy `-D warnings` | pass |
 | `server/` `cargo test --locked` | 19 pass (unit, access, bootstrap CLI, first-login, registration) |
 | `python3 docs/audit-styles.py` | PASS, 6 files scanned |
-| `server/tests/first_login_browser.py`, `server/tests/registration_browser.py` | pass |
+| `server/tests/first_login_browser.py`, `server/tests/registration_browser.py` | pass (2026-12-09; registration includes the 7/8-character password check) |
 | `docs/verify-access-ledger.py` | 4 checks PASS |
 | `python3 crates/access-kit/scripts/snapshot.py --check` | PASS |
-| access-kit's own `cargo test --all-features` | not re-run; 27 passed on 2026-11-27 per `crates/access-kit/VERIFICATION.md` |
+| access-kit's own `cargo test --all-features` and clippy `--all-targets --all-features -D warnings` | 33 pass, clippy clean (2026-12-09; see the lockfile note below) |
 | every capture script below, re-run 2026-12-08 against fresh demo instances | PASS; output diffed against the committed images (unchanged ones kept) |
 | `first_login_browser.py`'s `docker_checks` against the native binary (see "Docker-only screenshot") | pass |
 
 CI (`.github/workflows/ci.yml`) runs the root and `server/` fmt/clippy/test plus the atlas check.
+CI does not run access-kit's own tests, and the crate has no lockfile. To run them, copy `server/Cargo.lock`
+to `crates/access-kit/Cargo.lock`, run `CARGO_TARGET_DIR=server/target cargo test --manifest-path
+crates/access-kit/Cargo.toml --all-features` without `--locked`, then delete the copied lockfile.
 GitHub Actions is blocked by the account's billing limit, so rely on local runs. Older command
 logs are in `docs/verification/`. The per-feature notes are `docs/*-verification.md`.
 

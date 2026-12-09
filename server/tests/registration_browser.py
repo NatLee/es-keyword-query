@@ -158,8 +158,9 @@ def boundary_credentials(browser):
         page = member.new_page()
         page.goto(base + "/register")
         username = "boundary-" + "a" * 55
-        password = "boundary-password-" + "x" * 238
-        assert len(username) == 64 and len(password) == 256
+        # Longest password under the shared 8-200 character rule (owner decision 2026-12-09).
+        password = "boundary-password-" + "x" * 182
+        assert len(username) == 64 and len(password) == 200
         page.get_by_label("Username", exact=True).fill(username)
         page.get_by_label("Password", exact=True).fill(password)
         page.get_by_label("Confirm password", exact=True).fill(password)
@@ -172,6 +173,47 @@ def boundary_credentials(browser):
         expect(page.get_by_label("Password", exact=True)).to_have_value(password)
         page.get_by_role("button", name="Sign in", exact=True).click()
         expect(page).to_have_url(base + "/")
+        member.close()
+        admin.close()
+
+
+def password_rule(browser):
+    """Registration follows the shared 8-200 character rule; 7 characters never reach the API."""
+    with server() as base:
+        admin = browser.new_context()
+        page = admin.new_page()
+        page.goto(base)
+        fill(page)
+        page.get_by_role("button", name="Create administrator", exact=True).click()
+        expect(page).to_have_url(base + "/")
+        response = admin.request.patch(base + "/api/auth/registration-policy", data={"mode": "open"}, headers={"Origin": base})
+        assert response.ok
+        member = browser.new_context()
+        page = member.new_page()
+        posts = []
+        page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/auth/register") else None)
+        page.goto(base + "/register")
+        expect(page.get_by_text("Use 8–200 characters.", exact=True)).to_be_visible()
+        password = page.get_by_label("Password", exact=True)
+        confirm = page.get_by_label("Confirm password", exact=True)
+        for field in [password, confirm]:
+            expect(field).to_have_attribute("minlength", "8")
+            expect(field).to_have_attribute("maxlength", "200")
+        page.get_by_label("Username", exact=True).fill("rule-member")
+        password.fill("a" * 7)
+        confirm.fill("a" * 7)
+        page.get_by_role("button", name="Create account", exact=True).click()
+        assert password.evaluate("node => node.validity.tooShort"), "The browser must stop a 7-character password"
+        # The page's own check stops it too when native validation is bypassed.
+        page.locator("form").evaluate("form => form.dispatchEvent(new Event('submit', {cancelable: true}))")
+        expect(page.get_by_role("alert")).to_have_text("Password must contain 8 to 200 characters.")
+        expect(password).to_be_focused()
+        assert posts == [], "A 7-character password must never reach the API"
+        password.fill("a" * 8)
+        confirm.fill("a" * 8)
+        page.get_by_role("button", name="Create account", exact=True).click()
+        expect(page).to_have_url(base + "/")
+        assert len(posts) == 1
         member.close()
         admin.close()
 
@@ -259,6 +301,7 @@ if __name__ == "__main__":
             check_registration(browser)
             provider_intent_and_errors(browser)
             boundary_credentials(browser)
+            password_rule(browser)
         mocked_ui_edges(browser)
         browser.close()
     print("Actual browser registration checks passed")

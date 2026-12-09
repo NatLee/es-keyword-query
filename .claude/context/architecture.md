@@ -70,6 +70,11 @@ start. The default file is `<ES_SERVER_DATA_DIR>/compiler-foundry.db` (`data/` b
 - Passwords are hashed with argon2. The session cookie `es_session` is HttpOnly and SameSite=Lax,
   lasts 30 days and is `Secure` when the public URL is https or `ES_SERVER_COOKIE_SECURE` is set.
   After 5 failed logins an account is locked for 5 minutes (in memory).
+- Password rule: 8–200 characters, counted as characters, for first-run setup, administrator-created
+  accounts (`validate_password` in `server/src/auth.rs`) and self-registration (access-kit). Owner
+  decision 2026-12-09. The UI takes min, max, hint and message from `PASSWORD_RULE` in
+  `server/web/access.mjs`. Sign-in still accepts up to 256 characters, so accounts registered under the
+  earlier 12–256 rule can sign in.
 - Roles: `admin` and `member`. Registration defaults to closed. An admin can switch it to approval
   or open; new applicants are always members. GitHub/Google sign-in binds by provider + subject and
   never merges accounts by e-mail.
