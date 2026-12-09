@@ -98,10 +98,11 @@ python3 docs/audit-styles.py
 ## Known gaps / not verified
 
 - No Elasticsearch or OpenSearch cluster has ever been run against the output; only strings are tested.
-- `docs/images/feature-motion.webm` and `docs/images/first-login-docker-token.png` still show the
-  previous UI: the Playwright ffmpeg build did not match and Docker was not run.
-- `first_login_browser.py --docker`, the Compose/nginx path and real GitHub/Google sign-in were not
-  run in the latest round. Provider screens were captured with the local mock provider.
+- Every documentation image matches the current interface (re-checked 2026-12-08). The motion clip
+  needs an ffmpeg shim, and the Docker-only first-login screenshot was reproduced without Docker. Both
+  recipes are in [context/verification.md](context/verification.md).
+- Docker itself (image build, `first_login_browser.py --docker`, the Compose/nginx path) and real
+  GitHub/Google sign-in were not run in the latest rounds. Provider screens use the local mock provider.
 - Mixed language: login, setup and password errors from `server/src/auth*.rs` are
   zh-TW, so they show up in Chinese inside the English UI. Compiler and access-kit errors
   are English. This was left as it is and the owner has not decided.

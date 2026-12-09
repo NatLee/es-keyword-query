@@ -71,7 +71,7 @@ def empty_entry(browser, entry_only):
                 page.set_viewport_size({"width":width,"height":1080 if width == 1440 else 844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert page.locator('input[type="password"]').evaluate_all("nodes => nodes.every(n => !n.value)")
-                page.screenshot(path=str(ROOT / f"docs/images/first-login-{theme}-{width}.png"), full_page=True)
+                page.screenshot(path=str(ROOT / f"docs/images/first-login-{theme}-{width}.png"), full_page=True, animations="disabled")
         page.set_viewport_size({"width":1440,"height":1080})
         posts=[]
         page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/auth/setup") else None)
@@ -217,7 +217,7 @@ def docker_checks(browser):
             if token:
                 expect(page.get_by_label("Deployment setup code",exact=True)).to_be_visible()
                 assert page.locator('input[type="password"]').evaluate_all("nodes => nodes.every(n => !n.value)")
-                page.screenshot(path=str(ROOT / "docs/images/first-login-docker-token.png"),full_page=True)
+                page.screenshot(path=str(ROOT / "docs/images/first-login-docker-token.png"),full_page=True,animations="disabled")
                 fill(page)
                 page.get_by_label("Deployment setup code",exact=True).fill(token)
                 page.get_by_role("button",name="Create administrator",exact=True).click()
