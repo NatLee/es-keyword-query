@@ -89,6 +89,9 @@ python3 docs/audit-styles.py
   glass, one accent colour. Use the tokens in `server/web/access.css` (`--accent`,
   `--line`, `--radius`, `--sans`, `--mono` ...) rather than raw colours. The reference
   page shares `--radius`, `--radius-lg`, `--sans`, `--mono` and keeps text at 13px or larger.
+- Password rule (owner decision 2026-12-09): 8–200 characters everywhere a password is chosen (setup,
+  self-registration, admin-created accounts). In the UI it comes from `PASSWORD_RULE` in `server/web/access.mjs`.
+  The vendored access-kit enforces it for registration, so change that only with the other three public repos.
 - Fixed names: product/brand "Compiler Foundry" (mark `[&]`), crate `es-keyword-query`,
   server binary `es-keyword-query-server`, MCP/API scope `queries:read`, session cookie
   `es_session`, env prefixes `ES_SERVER_*` and `ACCESS_*`, default port 8670.

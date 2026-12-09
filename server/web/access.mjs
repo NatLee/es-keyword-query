@@ -41,6 +41,22 @@ const field = (label, type = "text", value = "") => {
   wrap.append(input);
   return { wrap, input };
 };
+// One password rule wherever a password is chosen: first-run setup, self-registration and
+// administrator-created accounts (owner decision 2026-12-09). Counted in characters, as on the server.
+const PASSWORD_RULE = {
+  min: 8,
+  max: 200,
+  hint: "Use 8–200 characters.",
+  error: "Password must contain 8 to 200 characters.",
+};
+const applyPasswordRule = (input) => {
+  input.minLength = PASSWORD_RULE.min;
+  input.maxLength = PASSWORD_RULE.max;
+};
+const passwordFitsRule = (value) => {
+  const length = [...value].length;
+  return length >= PASSWORD_RULE.min && length <= PASSWORD_RULE.max;
+};
 const section = (number, title) => {
   const node = el("section", "section");
   const header = el("header");
@@ -396,11 +412,10 @@ function registrationForm(node) {
   display.wrap.append(el("small", "", "Optional. Defaults to your username."));
   for (const input of [password.input, confirm.input]) {
     input.required = true;
-    input.minLength = 12;
-    input.maxLength = 256;
+    applyPasswordRule(input);
     input.autocomplete = "new-password";
   }
-  password.wrap.append(el("small", "", "Use 12–256 characters."));
+  password.wrap.append(el("small", "", PASSWORD_RULE.hint));
   const submit = el("button", "primary", "Create account");
   submit.type = "submit";
   form.append(username.wrap, display.wrap, password.wrap, confirm.wrap, submit);
@@ -408,6 +423,11 @@ function registrationForm(node) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (!passwordFitsRule(password.input.value)) {
+      showError(new Error(PASSWORD_RULE.error));
+      password.input.focus();
+      return;
+    }
     if (password.input.value !== confirm.input.value) {
       showError(
         new Error("Passwords do not match. Enter the same password twice."),
@@ -462,8 +482,13 @@ function accountForm(node, setup) {
     : "[A-Za-z0-9_.\\-]{3,64}";
   user.input.spellcheck = false;
   password.input.required = true;
-  password.input.minLength = 8;
-  password.input.maxLength = setup ? 200 : 256;
+  if (setup) applyPasswordRule(password.input);
+  else {
+    // Sign-in only checks an existing password. Self-registration allowed up to 256 characters
+    // before 2026-12-09, so those accounts must still be able to sign in.
+    password.input.minLength = 8;
+    password.input.maxLength = 256;
+  }
   password.input.autocomplete = setup ? "new-password" : "current-password";
   form.append(user.wrap);
   if (setup) {
@@ -483,11 +508,10 @@ function accountForm(node, setup) {
   }
   form.append(password.wrap);
   if (setup) {
-    password.wrap.append(el("small", "", "Use 8–200 characters."));
+    password.wrap.append(el("small", "", PASSWORD_RULE.hint));
     confirm.input.required = true;
     confirm.input.autocomplete = "new-password";
-    confirm.input.minLength = 8;
-    confirm.input.maxLength = 200;
+    applyPasswordRule(confirm.input);
     form.append(confirm.wrap);
     if (setup.setup_token_required && setup.setup_token_configured) {
       setupToken.input.required = true;
@@ -524,6 +548,11 @@ function accountForm(node, setup) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || locked) return;
+    if (setup && !passwordFitsRule(password.input.value)) {
+      showError(new Error(PASSWORD_RULE.error));
+      password.input.focus();
+      return;
+    }
     if (setup && password.input.value !== confirm.input.value) {
       showError(
         new Error("Passwords do not match. Enter the same password twice."),
@@ -1558,13 +1587,19 @@ async function members() {
     display = field("New display name"),
     password = field("New temporary password", "password");
   for (const f of [name, display, password]) f.input.required = true;
-  password.input.minLength = 8;
-  password.input.maxLength = 200;
+  applyPasswordRule(password.input);
+  password.input.autocomplete = "new-password";
+  password.wrap.append(el("small", "", PASSWORD_RULE.hint));
   const submit = el("button", "", "Create member account");
   submit.type = "submit";
   form.append(name.wrap, display.wrap, password.wrap, submit);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!passwordFitsRule(password.input.value)) {
+      showError(new Error(PASSWORD_RULE.error));
+      password.input.focus();
+      return;
+    }
     submit.disabled = true;
     try {
       await api("/api/users", "POST", {

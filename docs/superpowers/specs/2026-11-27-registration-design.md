@@ -1,5 +1,7 @@
 # Registration and administrator review
 
+> **2026-12-09 update:** the password rule below (12–256 characters) was replaced by owner decision: registration passwords now follow the general 8–200-character account rule.
+
 User requests subsequent accounts via password or Google/GitHub, with administrator review and open/closed registration. Existing first-login remains the only first-admin creation path. User previously authorized direct implementation and PR merge/deletion. Default closed is an implementation decision announced to the user.
 
 ## Approach

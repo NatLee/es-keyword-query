@@ -1,5 +1,7 @@
 # Registration and administrator review verification
 
+> **2026-12-09 update:** by owner decision, self-registration now uses the same password rule as every other account: 8 to 200 characters, counted as characters. This record describes the earlier 12–256 rule. The boundary regression now registers a 200-character password, a 201-character password is refused, and a new browser check shows that a 7-character password never reaches the API while 8 characters succeed. Sign-in still accepts up to 256 characters, so accounts registered under the earlier rule keep working.
+
 Registration extends the existing local account and Google/GitHub identity flows. The first account still uses `/first-login`; subsequent accounts receive member access under the administrator's closed, approval or open policy. Closed is the default.
 
 ## Reproduce
