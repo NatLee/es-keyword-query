@@ -11,8 +11,8 @@ API keys / OAuth / MCP) and an offline reference page.
 
 **Status:** the maintained home is Keyword Vault (consolidation decided 2026-11-28).
 This GitHub repo is public and **archived**: `gh repo view` reported
-`isArchived: true` on 2026-12-08. The README is a redirect and migration entry
-point. The owner has to unarchive the repo before anything can be pushed, so
+`isArchived: true` on 2026-12-08. The README is a short redirect; the tour and the migration steps are in
+`docs/tour.md` and `docs/migration.md`. The owner has to unarchive the repo before anything can be pushed, so
 check before you plan a PR.
 
 ## Layout
@@ -21,7 +21,7 @@ check before you plan a PR.
 - `examples/inspect.rs` CLI inspector (JSON). `examples/build_atlas.rs` writes `docs/atlas-data.js`.
 - `server/` separate crate `es-keyword-query-server` with its own `Cargo.lock`: `src/` (routes, auth, config), `migrations/`, `web/` (static `index.html`, `access.css`, `access.mjs`, no build step), `tests/` (Rust + Playwright `*_browser.py`), `Dockerfile`, `Dockerfile.nginx`, `nginx.conf`.
 - `crates/access-kit/` vendored snapshot of the shared access core (API keys, OAuth, MCP, registration). Do not hand-edit; `python3 crates/access-kit/scripts/snapshot.py --check` must pass.
-- `docs/` offline reference page (`index.html`, `atlas.css`, `atlas.js`, generated `atlas-data.js`), capture and audit scripts (`*.py`), `images/` (README screenshots), verification notes, `superpowers/` (plans/specs from earlier rounds).
+- `docs/` offline reference page (`index.html`, `atlas.css`, `atlas.js`, generated `atlas-data.js`), capture and audit scripts (`*.py`), `images/` (screenshots, shown in `tour.md` / `tour.zh_tw.md`), `migration.md` / `migration.zh_tw.md`, verification notes, `superpowers/` (plans/specs from earlier rounds).
 - `docker-compose.yml` + `.env.example`: nginx (public) in front of the API.
 
 ## Commands
@@ -65,7 +65,8 @@ python3 docs/audit-styles.py
   company, customers or internal projects the syntax came from (see
   [context/legacy-origin.md](context/legacy-origin.md)).
 - README is bilingual: `README.md` (English) and `README.zh_tw.md` (zh-TW), language
-  switch line at the top of each. Change both together, same structure, screenshots and commands.
+  switch line at the top of each. The same goes for `docs/tour*.md` and `docs/migration*.md`. Change both
+  languages together, same structure, screenshots and commands.
 - There is no CHANGELOG in this repo, so there is no `[Unreleased]` entry to add.
   Describe user-visible changes in the PR instead, or add a CHANGELOG first if the owner wants one.
 - UI text is **English** here (server UI and reference page, `lang="en"`). That is
