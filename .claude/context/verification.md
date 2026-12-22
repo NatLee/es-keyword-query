@@ -1,4 +1,4 @@
-How this repo is verified: suites and last results, audits, browser checks, screenshot capture and tool quirks. Read before running checks or re-capturing README images.
+How this repo is verified: suites and last results, audits, browser checks, screenshot capture and tool quirks. Read before running checks or re-capturing the screenshots.
 
 # Verification
 
@@ -64,8 +64,8 @@ admin on `/first-login` (or `bootstrap`), compile an expression on `/`, then ope
 
 ## Screenshot capture (writes into `docs/images/`)
 
-Scripts write images directly. Check the diff and keep the README image references in both
-`README.md` and `README.zh_tw.md` valid. Use synthetic accounts (the scripts use a local user
+Scripts write images directly. Check the diff and keep the image references in both
+`docs/tour.md` and `docs/tour.zh_tw.md` valid. Use synthetic accounts (the scripts use a local user
 named `demo`) and synthetic expressions only.
 
 | Script | Needs | Env vars | Writes |

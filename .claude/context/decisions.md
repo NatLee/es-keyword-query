@@ -57,6 +57,7 @@ Decisions behind this repo, dated where known, with reasons and owner requests. 
   `.moved-notice` aside was added.
 - The UI stays **English**. The "Compiler Foundry" name, cover and `cover.html` were left unchanged.
 - README: a tour section with real screenshots of the server and reference page, plus "Run it locally".
+  Moved to `docs/tour.md` on 2026-12-22, when the owner asked for short READMEs; the README now only redirects.
 - Owner request: bilingual README as two files, `README.md` (English) and `README.zh_tw.md`
   (natural Taiwanese technical writing, not literal), with the same structure, screenshots and
   commands and a language switch line at the top. Keep them in sync.
